@@ -74,6 +74,102 @@ Apply it to every non-trivial task, not just the one it was learned on. Answer f
   NEVER first-person. NO questions about personal money, mental health, victimisation or
   sleep. **Anonymity mandatory** — no name, no email, no identifying string.
 - **Anonymise by construction** — strip identifiers at collection, not later.
+- **Graded tests/quizzes are NOT surveys** — collect `Име и фамилия` + `Клас` (a graded test needs
+  names; only an anonymous *survey* forbids them, and a test still uses `DO_NOT_COLLECT` email).
+  Grade on the **standard Bulgarian band scale** (Отличен ≥90 %, Много добър 75–89 %, Добър
+  50–74 %, Среден 25–49 %, Слаб <25 %; numeric = 2 + 4·(K/N)) and **print the scale on the form**
+  — Наредба № 11, чл. 3, ал. 5 requires the criteria be announced in advance. Full table,
+  points→grade maths and the printable scale-card recipe: `references/grading-scale-bg.md`.
+- **Verify the question does not give away its answer.** Run `scripts/mcq_leak_check.py <bank.json>`
+  and clear every strong hit: `STEM_ECHO` (a word of the key is already in the stem — „С кой уред се
+  измерва скоростта?“ → „скоростомер“), `KEY_IN_STEM`, `PAREN_ONLY_KEY` (only the key carries an
+  explanation in brackets), `ABSOLUTE_DIST` (distractors with „само / напълно / изцяло / никога“ —
+  throwaway tells), `ALL_NONE`, `NEG_STEM`, `DUP_OPTIONS`. Weak echoes are reported but do not block.
+  Both checks (`mcq_length_check.py` AND `mcq_leak_check.py`) must exit 0 before the bank is built
+  into a Form, a PDF, a deck or a Sheet — same for every subject, class and format.
+- **Multiple-choice items — ANY test, ANY class, ANY subject, ANY deliverable (Google Form, print
+  docx/PDF, slide quiz, markdown bank): kill the answer-length cue before it is printed.** Write the
+  distractors FIRST, then bring the key into the same length band — the correct option must be
+  neither the longest nor the shortest. Run `scripts/mcq_length_check.py <bank.json>` on EVERY bank
+  and do not deliver while it exits non-zero; say so if the bank is not yet in JSON and build one.
+  A key that is the full textbook definition against three short
+  throwaway distractors is the #1 tell of a generated
+  test: students spot "the longest answer is the right one" within one lesson. `shuffle: true`
+  does not help — the cue travels with the text. Verified case: 13 of 19 four-option items had the
+  key as the longest option (avg 1.6×, worst 4×: 115 chars vs 29) and 14 of 30 points were free.
+- **"Select all that apply" items must not be all-but-one.** A checkbox where 4 of 5 options
+  (or 3 of 4) are correct is a free point: a pupil who ticks every box scores it, and the item
+  tests obedience, not knowledge. Cap correct options at **half** the list, so at least two real
+  distractors exist per select-all item. Run `scripts/mcq_structure_check.py <bank.json>` on every
+  bank — it blocks `ALL_OF_THEM` (correct/options ≥ 75 %), `NO_DISTRACTOR`, `TINY_CHOICE`
+  (single-answer item with < 3 options) and warns on `ABSOLUTE_DIST` („само/изцяло/напълно“
+  throwaways). Verified case: all four select-all items in the 7-клас test sat at 4/5, 4/5, 3/4,
+  3/4. With Forms' all-or-nothing checkbox grading each such item collapses to "spot the single
+  wrong option": one discrimination carrying 2 points, and the visible fact that nearly every
+  option is true is itself a cue. The four items held 8 of the 30 points.
+- **Blind-review gate (`scripts/blind_review.py <bank.json> --persona studied|unstudied`) — two
+  different jobs, do not confuse them.** A model that KNOWS the subject aces a recall test by
+  definition: measured, Jev scored **100 % (20/20, conf 1.00)** on the administered 7-клас paper,
+  **95 %** on length-fixed v2, and **100 %** on the hardened v3 — including under an explicit
+  „не знаеш материала“ instruction, because a competent model cannot un-know the facts. So
+  **blind accuracy is NOT a difficulty number for a knowledge test.** Use it as:
+  - `--persona studied` → **QA gate**: every item the factual solver misses, or answers with
+    confidence < 0.70, is ambiguous or has a wrong key — fix it before printing. Real catch: v2
+    item 1 came back at confidence 0.41 (rewritten distractors made it genuinely ambiguous).
+  - `--persona unstudied` → **form-leak floor**, valid only with a solver that truly lacks the
+    domain (a small model with no Bulgarian textbook knowledge). A same-domain model is not an
+    untaught pupil; run it, but read the number as a ceiling of leakage, never as pass/fail.
+  Difficulty is set by **item design and measured after administration** (accuracy split between
+  cue-bearing and cue-free items, item p-values), not by a solver's score before the lesson.
+  Recipe and the full measured history: `references/mcq-difficulty-gates.md`.
+
+- **ППМГ has ONE class per grade in 7 клас — a test is a one-shot artefact.** Do not plan a "v2"
+  for another class; the only moment to catch defects is before administering.
+- **Measure the cue after the fact, don't argue about it.** Score accuracy separately on items
+  whose key was longest vs the rest: 98.0% (14 pts) vs 88.5% (16 pts) on the same 19 students, with
+  12 of 13 cue items answered perfectly — the whole discriminating signal of the test sat in the
+  six items that had no length cue. Use that split as the diagnostic; a >10 pp gap means the cue,
+  not the teaching, wrote the grades.
+- **Balance item roots, not only options.** A quiz of "какво е определението на X" rewards
+  recognition of a sentence; Scenario/stem questions (a situation, then choose the tool/step) don't
+  have a length cue and survive a class that has learned test-wiseness. Target mix: at most half the
+  items definition-recall, the rest applied/scenario — a blind model cannot ace a scenario item by
+  matching a textbook sentence.
+- **Every graded test leaves a DURABLE answer key.** The printed/PDF sheet is a disposable artefact —
+  write `ANSWER-KEY-<class>.txt` (item number, points, correct answer, multi-answer flag) next to the
+  question bank in the same pass that builds the deliverable. When a key is needed later, read it
+  from the LIVE form (`forms.get` → `questionItem.question.grading.pointValue` /
+  `correctAnswers`) — never re-derive it from a rewritten bank (v2 distractor edits break the printed
+  letters) and never from chat memory. Recipe: in the `google-workspace` skill, see its Google Forms
+  reference → "Recovering an answer key from a live quiz". **No-Google instance:** there is no live
+  form to read — the durable key is the `ANSWER-KEY-<class>.txt` you wrote next to the bank; never
+  re-derive it from a rewritten bank.
+- **Reconcile the points total before any grade is entered.** Sum `pointValue` over the graded items
+  and compare it with the denominator the printed scale card was built on; if they differ (e.g. the
+  form totals 30 t. while the card was computed for 26 t.), recompute the scale and say so — a stale
+  denominator silently inflates every grade without any error surfacing.
+- **A printable paper test is ONE self-contained Cyrillic HTML, printed to PDF through the browser.**
+  Build `test-<class>.html` (A4 `@page` margins, points in brackets, a name/class/points/grade strip,
+  options as `<li>` with A)-D) letters) and a separate `key-<class>.html` (item, points, answer, grade
+  band table) from the SAME bank JSON — never retype answers into the key. Print both with the browser
+  harness: `cdp('Page.printToPDF', paperWidth=8.27, paperHeight=11.69, …)`, base64-decode `["data"]` to
+  the `.pdf`. This works with no document toolchain installed (no pandoc/soffice/reportlab/wkhtmltopdf
+  needed) and keeps Cyrillic intact. Then **verify before delivering**: screenshot the rendered page and
+  look at it (layout, numbering 1..N, broken glyphs, nothing off-page), and assert the student copy
+  contains none of the key strings — a printed test that ships the answers is unfixable after the lesson.
+- **In-class interactive tools** (quiz decks, simulation pages, timer/score tools) are judged
+  against a code-level privacy audit and school-network reality, and are usually best built as one
+  self-contained Cyrillic HTML file (no CDN, no account, no recording). Audit checklist, build
+  pitfalls (suspended `AudioContext`, `getUserMedia` secure context, synthetic-signal testing) and the
+  classroom-management routine: `references/classroom-tools.md`.
+- **A no-Google instance must NOT assume Forms/Drive/Slides.** Deliver tests and surveys
+  local-first, in two tiers: **paper** (self-contained Cyrillic HTML → PDF, the default,
+  zero infra) and a **local LAN form server** (`scripts/school_form_server.py` — stdlib,
+  collects to CSV, stores no IP/UA) when digital collection is actually needed. It COLLECTS,
+  it does not score — never claim it grades. The #1 risk is school-WiFi client isolation
+  blocking student phones from the laptop: test `http://<laptop-ip>:8000/healthz` from a phone
+  on-site before relying on it. Decks: local `.pptx` or self-contained HTML, never Google
+  Slides. Full model, risks and the on-site test: `references/no-google-delivery.md`.
 
 ## 3. Privacy guardrails for student data
 
