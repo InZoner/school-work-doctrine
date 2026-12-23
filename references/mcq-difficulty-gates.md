@@ -13,7 +13,8 @@ python3 $S/blind_review.py        bank.json --persona studied|unstudied   # QA +
 
 `blind_review.py` scores single-answer items and reports each select-all item's correct/options
 ratio. `--json` for a report block, `--model` for another solver (default Jev
-`typesafe/jev-1.13`, key read from `~/.hermes/.env` or `OPENROUTER_API_KEY`).
+`typesafe/jev-1.13`; it authenticates with the provider key the agent already has
+configured, so no extra setup is needed).
 
 ## What each persona actually measures
 
